@@ -6,7 +6,13 @@ import pluginTypescript from "typescript-eslint";
 
 export default defineConfig([
   {
-    ignores: ["dist/**", "node_modules/**", ".github/**", ".astro/**"],
+    ignores: [
+      "dist/**",
+      "node_modules/**",
+      ".github/**",
+      ".astro/**",
+      ".astro-cache/**",
+    ],
   },
   pluginJavascript.configs.recommended,
   pluginTypescript.configs.recommended,

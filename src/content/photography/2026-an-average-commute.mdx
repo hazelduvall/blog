@@ -1,0 +1,181 @@
+---
+title: "2026: An Average Commute"
+description: "I took a photo every single day for 3 months"
+dir: "2026-an-average-commute"
+date: 1796869801
+images:
+  [
+    {
+      title: "A Purely Average Commute",
+      caption: "iPhone 16 Pro Max, 24mm, averaged",
+      imgfile: "01_noshift.png",
+      imgalt: "a blurry mess where you can barely make our the fact that there are supposed to be buildings there",
+      imgtitle: "a bit blurry, eh?",
+      maxWidth: 512,
+    },
+    {
+      title: "A Stitched-Together Commute",
+      caption: "iPhone 16 Pro Max, 24mm, stitched with OpenCV4",
+      imgfile: "02_stitch.png",
+      imgalt: "a much clearer picture of buildings, except they are all warped along a curve. the sky is quite patchy at the edges.",
+      imgtitle: "a bit curvy, eh?",
+      maxHeight: 512,
+    },
+    {
+      title: "Finally, An Average Commute",
+      caption: "iPhone 16 Pro Max, 24mm, perspective warped & averaged",
+      imgfile: "03_perspective_average.png",
+      imgalt: "the buildings of the world trade center are in sharp focus, and everything else gets progressively more blurry the further your eyes travel from the center. you can see where the edges of all the photos overlap with each other.",
+      imgtitle: "blurry, but in a Cool way now :3",
+      maxWidth: 512,
+    },
+    {
+      title: "A Minimal Commute",
+      caption: "iPhone 16 Pro Max, 24mm, perspective warped & minned per-channel",
+      imgfile: "03_perspective_min.png",
+      imgalt: "an unnervingly dark version of the scene. WTC One is littered with window cleaning dolleys. the road is completely blacked out by cars. flags form tangled masses of cloth. ghostly crane parts appear in all windows.",
+      imgtitle: "spooky!",
+      maxWidth: 512,
+    },
+    {
+      title: "A Maximal Commute",
+      caption: "iPhone 16 Pro Max, 24mm, perspective warped & maxxed per-channel",
+      imgfile: "03_perspective_max.png",
+      imgalt: "a chaotic mess of everything makes the scene extremely bright. multiple suns reflect in a ring off of WTC One. A crane explodes like fireworks in the foreground. a stream of car lights zoom by on the road.",
+      imgtitle: "happy!",
+      maxWidth: 512,
+    },
+    {
+      title: "A Minimal Commute (Hazel's Version)",
+      caption: "iPhone 16 Pro Max, 24mm, perspective warped & minned per-channel",
+      imgfile: "03_perspective_min-edited.png",
+      imgalt: "a slightly less dark version of the dark scene before, cropped in to remove much of the black border.",
+      imgtitle: "spooky!2",
+      maxWidth: 768,
+    },
+    {
+      title: "A Maximal Commute (Hazel's Version)",
+      caption: "iPhone 16 Pro Max, 24mm, perspective warped & maxxed per-channel",
+      imgfile: "03_perspective_max-edited.png",
+      imgalt: "a slightly less bright version of the bright scene before",
+      imgtitle: "happy!2",
+      maxWidth: 768,
+    },
+  ]
+---
+
+import ImageList from "../../photography/components/ImageList.astro";
+
+The previous set I made, [the one with the bridge](/photography/2026-08-bridge.html), was all in preparation for this. I had been taking the same photo every single day for a couple months by that point, and was getting restless still not having anything to show for it, so I did a quick timelaspe-y thing that turned out pretty good.
+
+But this is what it's all about. 62 photos (i had to weed out ones that didn't line up & skip days where there were trucks in the way), one camera, one subway station exit pole I lined up against, many many buildings and cars and people later, here it is: you can download the set of images [here](https://www.hazelduvall.dev/static/photography/2026-an-average-commute/annotated.tar) and use the associated script w/ `numpy` and `opencv4` installed to a recent version of `python3`:
+
+```python
+import cv2
+from glob import iglob
+
+ims = list(map(cv2.imread, iglob("*.png")))
+
+# ---
+
+o = None
+for i in range(len(ims)):
+    n = ims[i]
+    if o is None:
+        o = n
+    else:
+        o = cv2.addWeighted(o, i / float(i + 1), n, 1 / float(i + 1), 0)
+
+# ---
+
+cv2.imwrite("01_out.png", o)
+```
+
+<ImageList dir={frontmatter.dir} images={frontmatter.images.slice(0, 1)} />
+
+<br />
+
+oh. hm. well. Guess my lineup wasn't as consistent as I thought it would be, heh. Anyways, nothing that can't be fixed with a little automatic stitching, right?
+
+```python
+import cv2
+from glob import iglob
+
+ims = list(map(cv2.imread, iglob("*.png")))
+
+# ---
+
+s = cv2.Stitcher.create()
+r, o = s.stitch(ims) # For some reason, this fails w/ 63 pictures and succeeds with 62. I got lucky!
+if r: raise r
+
+# ---
+
+cv2.imwrite("02_out.png", o)
+```
+
+<ImageList dir={frontmatter.dir} images={frontmatter.images.slice(1, 2)} />
+
+<br />
+
+a bit better! But still missing some je ne sais quoi. That was a bit too easy to get, and the result is wonky sure, but not in like an interesting way. so obviously the next step is to try to implement the stitching pipeline myself and tweak it until it looks right!
+
+(3 months pass by banging my head against the wall)
+
+ah. well that was a bad idea. Anyways, I did get something working in the end, but only by giving up on automatic feature detection and instead opting for manual feature insertion. Hidden in each image of the dump I gave are 4 specially colored pixels of ultra-saturated colors, used to line up all the images with a simple perspective warp. OpenCV is very powerful, but the OpenCV manual is quite bad and I do not remember enough computer vision from college to get it to do anything fancier, but I think it worked well enough!!
+
+```python
+import cv2 as cv
+import numpy as np
+from glob import iglob
+
+ims = list(map(cv.imread, iglob(*.png)))
+
+# ---
+
+cs = [
+    (255,   0,   0),
+    (  0, 255,   0),
+    (  0,   0, 255),
+    (255,   0, 255),
+]
+
+pxs = [
+    np.array([
+        np.argwhere(np.all(im == np.array(c, dtype=np.uint8), axis=-1))[0][::-1]
+        for c in cs
+    ], dtype=np.float32)
+    for im in ims
+]
+
+tpx = np.average(pxs, axis=0)
+
+oms = [
+    cv.warpPerspective(im, cv.getPerspectiveTransform(px, tpx), im.shape[:2][::-1])
+    for im, px in zip(ims, pxs)
+]
+
+class F:
+    average = np.average
+    min = np.min
+    max = np.max
+
+for f in dir(F):
+    if f.startswith('__'): continue
+    o = np.array(getattr(F, f)(oms, axis=0), dtype=np.uint8)
+    cv.imwrite(f"03_out_{f}.png", o)
+```
+
+<ImageList dir={frontmatter.dir} images={frontmatter.images.slice(2, 5)} />
+
+<br />
+
+Very happy with how these turned out!! I decided to edit some of them further to make them a bit easier to make out what's going on (but still preserving the inherent chaos that makes them so cool to look at):
+
+<ImageList dir={frontmatter.dir} images={frontmatter.images.slice(5, 7)} />
+
+---
+
+I'm sure there's a lot more ways to visualize this set of images, but I'm happy to leave it here for now. Also, as one final flex, all of this code was produced with purely offline versions of the OpenCV & Numpy & Python manuals. No search engine assistance was used, nor were any LLMs. Tho in a better world the latter should go without saying.
+
+I find it depressing to give an anti-AI disclaimer, but find it exciting to give an anti-search-engine one, so ya there u go :]

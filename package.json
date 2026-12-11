@@ -1,7 +1,7 @@
 {
   "name": "blog-blog",
   "type": "module",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "scripts": {
     "astro": "astro",
     "build": "astro build",
@@ -46,8 +46,8 @@
     "prettier": "3.10.2",
     "prettier-plugin-astro": "^1.0.0",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "typescript": "^6.0.0",
+    "typescript": "^7.0.0",
     "typescript-eslint": "^8.59.3"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
